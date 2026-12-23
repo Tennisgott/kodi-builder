@@ -1136,6 +1136,16 @@ jobs:
           echo "apk_path=$OUT"      >> $GITHUB_OUTPUT
           echo "apk_name=$OUT_NAME" >> $GITHUB_OUTPUT
 
+      - name: Verify final APK identity
+        run: |
+          set -euo pipefail
+          APK="${{ steps.sign.outputs.apk_path }}"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/${{ steps.kodi.outputs.android_build_tools }}"
+          BADGING="$("$BUILD_TOOLS/aapt" dump badging "$APK")"
+          echo "$BADGING" | grep "^package: name='${{ github.event.inputs.package_id }}'"
+          echo "$BADGING" | grep "^application-label:'${{ github.event.inputs.app_name }}'"
+          echo "✅ APK package ID and launcher name verified"
+
       - name: Upload APK as artifact
         uses: actions/upload-artifact@v7
         with:
