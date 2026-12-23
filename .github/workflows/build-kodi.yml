@@ -339,9 +339,16 @@ jobs:
       - name: Apply custom Android app identity
         run: |
           set -euo pipefail
-          APP="${{ github.event.inputs.app_name }}"
+          APP_LABEL="${{ github.event.inputs.app_name }}"
+          # APP_NAME is also used for CMake target/library names and must be
+          # a single identifier. Keep the human-readable launcher label separate.
+          APP_INTERNAL="$(printf '%s' "$APP_LABEL" | sed -E 's/[^A-Za-z0-9_]+//g')"
           PKG="${{ github.event.inputs.package_id }}"
           VERSION_FILE=~/kodi/version.txt
+          if [ -z "$APP_INTERNAL" ] || ! [[ "$APP_INTERNAL" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+            echo "❌ App name must contain at least one ASCII letter or digit"
+            exit 1
+          fi
 
           # Android Gradle files are generated from CMake templates.
           # Set the identity in version.txt before CMake configures them.
@@ -361,11 +368,11 @@ jobs:
               print(f"❌ Invalid Android package ID: {package_id!r}", file=sys.stderr, flush=True)
               sys.exit(1)
           PY
-          sed -i -E "s|^APP_NAME .*|APP_NAME $APP|; s|^APP_PACKAGE .*|APP_PACKAGE $PKG|" "$VERSION_FILE"
+          sed -i -E "s|^APP_NAME .*|APP_NAME $APP_INTERNAL|; s|^APP_PACKAGE .*|APP_PACKAGE $PKG|" "$VERSION_FILE"
 
           echo "=== Effective Kodi Android identity ==="
           grep -E '^(APP_NAME|APP_PACKAGE) ' "$VERSION_FILE"
-          grep -q "^APP_NAME $APP$" "$VERSION_FILE"
+          grep -q "^APP_NAME $APP_INTERNAL$" "$VERSION_FILE"
           grep -q "^APP_PACKAGE $PKG$" "$VERSION_FILE"
 
       - name: Apply custom icon
@@ -876,6 +883,26 @@ jobs:
           fi
           echo "✅ CMake build files generated in $BUILD_DIR"
           ls "$BUILD_DIR"
+
+          # Restore the requested human-readable Android launcher/search label.
+          # CMake uses the sanitized APP_NAME internally for targets and library paths.
+          export BRUMMI_APP_LABEL="${{ github.event.inputs.app_name }}"
+          python3 - <<'PY'
+          import os, re
+          from xml.sax.saxutils import escape
+          path = os.path.expanduser("~/kodi/tools/android/packaging/xbmc/strings.xml")
+          label = escape(os.environ["BRUMMI_APP_LABEL"])
+          if not os.path.isfile(path):
+              raise SystemExit(f"Generated Android strings file not found: {path}")
+          text = open(path, encoding="utf-8").read()
+          for name in ("app_name", "search_hint"):
+              pattern = rf'(<string name="{name}">).*?(</string>)'
+              text, count = re.subn(pattern, lambda m: m.group(1) + label + m.group(2), text, count=1)
+              if count != 1:
+                  raise SystemExit(f"Could not patch Android string: {name}")
+          open(path, "w", encoding="utf-8").write(text)
+          print(f"✅ Android launcher/search label set to: {os.environ['BRUMMI_APP_LABEL']}")
+          PY
 
       - name: Create signing keystore
         run: |
