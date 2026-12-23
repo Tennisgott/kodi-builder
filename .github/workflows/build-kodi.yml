@@ -606,7 +606,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/kodi-depends
-          key: kodi-depends-${{ steps.kodi.outputs.source_ref }}-${{ steps.source.outputs.depends_fingerprint }}-${{ steps.abi.outputs.value }}-v21
+          key: kodi-depends-${{ steps.kodi.outputs.source_ref }}-${{ steps.source.outputs.depends_fingerprint }}-${{ steps.abi.outputs.value }}-v22
 
       - name: Configure and build Kodi depends
         run: |
@@ -623,11 +623,16 @@ jobs:
 
           TARGET_DIR="${{ steps.abi.outputs.target_dir }}"
 
-          # Cache hit is valid if the target prefix has libs (works for all ABIs)
+          # Kodi Q requires the target-side static CPython development files.
+          # A non-empty lib directory alone is not enough to validate this cache.
+          PYTHON_HEADER="$(find "$DEPENDS_PREFIX/$TARGET_DIR/include" -maxdepth 2 -name Python.h -print -quit 2>/dev/null || true)"
+          PYTHON_LIBRARY="$(find "$DEPENDS_PREFIX/$TARGET_DIR/lib" -maxdepth 2 -name 'libpython3*.a' -print -quit 2>/dev/null || true)"
+
           if [ "${{ steps.depends-cache.outputs.cache-hit }}" = "true" ] && \
              [ -d "$DEPENDS_PREFIX/$TARGET_DIR/lib" ] && \
-             [ "$(ls -A $DEPENDS_PREFIX/$TARGET_DIR/lib 2>/dev/null)" ]; then
-            echo "✅ Valid cached depends — skipping rebuild"
+             [ "$(ls -A "$DEPENDS_PREFIX/$TARGET_DIR/lib" 2>/dev/null)" ] && \
+             [ -n "$PYTHON_HEADER" ] && [ -n "$PYTHON_LIBRARY" ]; then
+            echo "✅ Valid cached depends — target Python found: $PYTHON_HEADER / $PYTHON_LIBRARY"
           else
             echo "📦 Bootstrapping depends..."
             cd "$DEPENDS_DIR"
@@ -738,6 +743,18 @@ jobs:
             fi
             echo "✅ Depends built"
           fi
+
+          # Stop here with a precise diagnostic if target CPython was not installed.
+          PYTHON_HEADER="$(find "$DEPENDS_PREFIX/$TARGET_DIR/include" -maxdepth 2 -name Python.h -print -quit 2>/dev/null || true)"
+          PYTHON_LIBRARY="$(find "$DEPENDS_PREFIX/$TARGET_DIR/lib" -maxdepth 2 -name 'libpython3*.a' -print -quit 2>/dev/null || true)"
+          if [ -z "$PYTHON_HEADER" ] || [ -z "$PYTHON_LIBRARY" ]; then
+            echo "❌ Kodi Q target Python dependency is missing after depends build."
+            echo "Header: ${PYTHON_HEADER:-NOT FOUND}"
+            echo "Library: ${PYTHON_LIBRARY:-NOT FOUND}"
+            find "$DEPENDS_PREFIX/$TARGET_DIR" -maxdepth 4 \( -name 'Python.h' -o -name 'libpython3*.a' \) -print 2>/dev/null || true
+            exit 1
+          fi
+          echo "✅ Target CPython ready: $PYTHON_HEADER / $PYTHON_LIBRARY"
 
           # Always ensure cmake symlink is in place (survives cache restore)
           mkdir -p "$NATIVE_BIN"
