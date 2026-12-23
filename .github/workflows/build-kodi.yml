@@ -354,7 +354,7 @@ jobs:
           import os, re, sys
           package_id = os.environ.get("BRUMMI_PACKAGE_ID", "")
           print(f"Checking Android package ID: {package_id!r}")
-          if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)+", package_id):
+          if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(?:[.][A-Za-z_][A-Za-z0-9_]*)+", package_id):
               print(f"❌ Invalid Android package ID: {package_id!r}", file=sys.stderr)
               sys.exit(1)
           PY
