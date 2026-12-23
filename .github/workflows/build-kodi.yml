@@ -349,7 +349,7 @@ jobs:
             echo "❌ Kodi version.txt not found"
             exit 1
           fi
-          if ! [[ "$PKG" =~ ^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)+$ ]]; then
+          if ! [[ "$PKG" =~ ^[A-Za-z_][A-Za-z0-9_]*([.][A-Za-z_][A-Za-z0-9_]*)+$ ]]; then
             echo "❌ Invalid Android package ID: $PKG"
             exit 1
           fi
