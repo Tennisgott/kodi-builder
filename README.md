@@ -66,7 +66,7 @@ Same as above but upload `splash.png` (1920×1080 recommended).
 ### Pre-install addons
 1. Open `kodi-config/addons.txt`
 2. Click the **pencil icon** to edit in browser
-3. Add one addon ZIP URL per line (find URLs at mirrors.kodi.tv/addons/piers/)
+3. Add one addon ZIP URL per line (find URLs at mirrors.kodi.tv/addons/q/)
 4. Click **Commit changes**
 5. Trigger a new build — addons are baked in automatically
 
