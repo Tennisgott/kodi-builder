@@ -79,10 +79,10 @@
          up in File Manager ready to install from.
          Examples shown below — uncomment the ones you want.           -->
 
-    <!-- Kodi official Piers repo mirror (Kodi 22 prerelease)
+    <!-- Kodi official Q repo mirror (Kodi 23 prerelease)
     <source>
-      <name>Kodi Piers Repo</name>
-      <path pathversion="1">https://mirrors.kodi.tv/addons/piers/</path>
+      <name>Kodi Q Repo</name>
+      <path pathversion="1">https://mirrors.kodi.tv/addons/q/</path>
       <allowsharing>true</allowsharing>
     </source>
     -->
