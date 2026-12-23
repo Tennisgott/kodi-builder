@@ -337,13 +337,18 @@ jobs:
           grep -n "CopyUserDataIfNeeded\|Util.h" "$PLATFORM_CPP" || true
 
       - name: Apply custom Android app identity
+        id: app_identity
         run: |
           set -euo pipefail
-          APP_LABEL="${{ github.event.inputs.app_name }}"
+          # Normalize all workflow inputs once and export the exact values used
+          # later by the APK verifier. Package IDs cannot contain whitespace.
+          APP_LABEL="$(printf '%s' "${{ github.event.inputs.app_name }}" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
+          PKG="$(printf '%s' "${{ github.event.inputs.package_id }}" | tr -d '[:space:]')"
           # APP_NAME is also used for CMake target/library names and must be
           # a single identifier. Keep the human-readable launcher label separate.
           APP_INTERNAL="$(printf '%s' "$APP_LABEL" | sed -E 's/[^A-Za-z0-9_]+//g')"
-          PKG="${{ github.event.inputs.package_id }}"
+          echo "app_label=$APP_LABEL" >> "$GITHUB_OUTPUT"
+          echo "package_id=$PKG" >> "$GITHUB_OUTPUT"
           VERSION_FILE=~/kodi/version.txt
           if [ -z "$APP_INTERNAL" ] || ! [[ "$APP_INTERNAL" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
             echo "❌ App name must contain at least one ASCII letter or digit"
@@ -1199,11 +1204,12 @@ jobs:
           set -euo pipefail
           APK="${{ steps.sign.outputs.apk_path }}"
           BUILD_TOOLS="$ANDROID_HOME/build-tools/${{ steps.kodi.outputs.android_build_tools }}"
+          EXPECTED_PACKAGE="${{ steps.app_identity.outputs.package_id }}"
+          EXPECTED_LABEL="${{ steps.app_identity.outputs.app_label }}"
           BADGING="$("$BUILD_TOOLS/aapt" dump badging "$APK")"
-          echo "$BADGING" | grep "^package: name='${{ github.event.inputs.package_id }}'"
-          echo "$BADGING" | grep "^application-label:'${{ github.event.inputs.app_name }}'"
-          echo "✅ APK package ID and launcher name verified"
-
+          printf '%s\n' "$BADGING" | grep -F "package: name='$EXPECTED_PACKAGE' " >/dev/null
+          printf '%s\n' "$BADGING" | grep -F "application-label:'$EXPECTED_LABEL'" >/dev/null
+          echo "✅ APK identity verified: $EXPECTED_PACKAGE / $EXPECTED_LABEL"
       - name: Upload APK as artifact
         uses: actions/upload-artifact@v7
         with:
