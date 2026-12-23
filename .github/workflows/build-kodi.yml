@@ -884,24 +884,26 @@ jobs:
           echo "✅ CMake build files generated in $BUILD_DIR"
           ls "$BUILD_DIR"
 
-          # Restore the requested human-readable Android launcher/search label.
-          # CMake uses the sanitized APP_NAME internally for targets and library paths.
+          # Patch the Android string template. The generated strings.xml is
+          # created later by the packaging Makefile's "res" target.
           export BRUMMI_APP_LABEL="${{ github.event.inputs.app_name }}"
           python3 - <<'PY'
-          import os, re
+          import os
+          from pathlib import Path
           from xml.sax.saxutils import escape
-          path = os.path.expanduser("~/kodi/tools/android/packaging/xbmc/strings.xml")
+          path = Path.home() / "kodi/tools/android/packaging/xbmc/strings.xml.in"
+          if not path.is_file():
+              raise SystemExit(f"Android strings template not found: {path}")
+          text = path.read_text(encoding="utf-8")
           label = escape(os.environ["BRUMMI_APP_LABEL"])
-          if not os.path.isfile(path):
-              raise SystemExit(f"Generated Android strings file not found: {path}")
-          text = open(path, encoding="utf-8").read()
           for name in ("app_name", "search_hint"):
-              pattern = rf'(<string name="{name}">).*?(</string>)'
-              text, count = re.subn(pattern, lambda m: m.group(1) + label + m.group(2), text, count=1)
-              if count != 1:
-                  raise SystemExit(f"Could not patch Android string: {name}")
-          open(path, "w", encoding="utf-8").write(text)
-          print(f"✅ Android launcher/search label set to: {os.environ['BRUMMI_APP_LABEL']}")
+              old = f'<string name="{name}">@APP_NAME@</string>'
+              new = f'<string name="{name}">{label}</string>'
+              if old not in text:
+                  raise SystemExit(f"Expected template entry not found: {name}")
+              text = text.replace(old, new, 1)
+          path.write_text(text, encoding="utf-8")
+          print(f"✅ Android launcher/search label template set to: {os.environ['BRUMMI_APP_LABEL']}")
           PY
 
       - name: Create signing keystore
