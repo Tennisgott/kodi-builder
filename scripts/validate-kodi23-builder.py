@@ -33,7 +33,7 @@ def main() -> int:
     def check(group: str, label: str, condition: bool) -> None:
         checks.append((group, label, condition))
 
-    check("workflow", "Q is the workflow default", "default: 'Piers'" in workflow)
+    check("workflow", "Q is the workflow default", "default: 'Q'" in workflow)
     for release in ("Q", "Piers", "Omega", "Nexus", "Matrix"):
         check(
             "workflow",
@@ -91,19 +91,19 @@ def main() -> int:
     )
     check(
         "workflow",
-        "Piers releases are marked prerelease",
+        "Q releases are marked prerelease",
         "prerelease: ${{ steps.kodi.outputs.is_prerelease == 'true' }}" in workflow,
     )
     check(
         "workflow",
         "workflow runs the contract validator",
-        "python3 scripts/validate-kodi22-builder.py" in workflow,
+        "python3 scripts/validate-kodi23-builder.py" in workflow,
     )
 
     check(
         "docs",
-        "README identifies Piers as Kodi 23 prerelease",
-        "Piers" in readme and "Kodi 23" in readme and "prerelease" in readme.lower(),
+        "README identifies Q as Kodi 23 prerelease",
+        "Q" in readme and "Kodi 23" in readme and "prerelease" in readme.lower(),
     )
     check(
         "docs",
