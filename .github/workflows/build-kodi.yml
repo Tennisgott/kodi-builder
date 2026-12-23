@@ -336,21 +336,29 @@ jobs:
           fi
           grep -n "CopyUserDataIfNeeded\|Util.h" "$PLATFORM_CPP" || true
 
-      - name: Apply custom app name
-        if: github.event.inputs.app_name != 'Kodi'
+      - name: Apply custom Android app identity
         run: |
+          set -euo pipefail
           APP="${{ github.event.inputs.app_name }}"
-          echo "🎨 Renaming app to: $APP"
-          find ~/kodi/tools/android/packaging -type f -name "*.xml" -o -name "*.gradle" | \
-            xargs sed -i "s|>Kodi<|>$APP<|g; s|\"Kodi\"|\"$APP\"|g" 2>/dev/null || true
-
-      - name: Apply custom package ID
-        if: github.event.inputs.package_id != 'org.xbmc.kodi'
-        run: |
           PKG="${{ github.event.inputs.package_id }}"
-          echo "📦 Setting package ID: $PKG"
-          find ~/kodi/tools/android/packaging -type f | \
-            xargs sed -i "s|org\.xbmc\.kodi|$PKG|g" 2>/dev/null || true
+          VERSION_FILE=~/kodi/version.txt
+
+          # Android Gradle files are generated from CMake templates.
+          # Set the identity in version.txt before CMake configures them.
+          if [ ! -f "$VERSION_FILE" ]; then
+            echo "❌ Kodi version.txt not found"
+            exit 1
+          fi
+          if ! [[ "$PKG" =~ ^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)+$ ]]; then
+            echo "❌ Invalid Android package ID: $PKG"
+            exit 1
+          fi
+          sed -i -E "s|^APP_NAME .*|APP_NAME $APP|; s|^APP_PACKAGE .*|APP_PACKAGE $PKG|" "$VERSION_FILE"
+
+          echo "=== Effective Kodi Android identity ==="
+          grep -E '^(APP_NAME|APP_PACKAGE) ' "$VERSION_FILE"
+          grep -q "^APP_NAME $APP$" "$VERSION_FILE"
+          grep -q "^APP_PACKAGE $PKG$" "$VERSION_FILE"
 
       - name: Apply custom icon
         run: |
