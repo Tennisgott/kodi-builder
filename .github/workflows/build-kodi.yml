@@ -830,8 +830,6 @@ jobs:
           "$PYTHON3_BIN" --version
           # Kodi Q's CMake checks require the host interpreter and development headers.
           KODI_CMAKE_ARGS="-DCMAKE_BUILD_TYPE=Release"
-          KODI_CMAKE_ARGS="$KODI_CMAKE_ARGS -DPython3_EXECUTABLE=$PYTHON3_BIN"
-          KODI_CMAKE_ARGS="$KODI_CMAKE_ARGS -DPython_EXECUTABLE=$PYTHON3_BIN"
           KODI_CMAKE_ARGS="$KODI_CMAKE_ARGS -DENABLE_OPTICAL=OFF"
           KODI_CMAKE_ARGS="$KODI_CMAKE_ARGS -DENABLE_MICROHTTPD=OFF"
           KODI_CMAKE_ARGS="$KODI_CMAKE_ARGS -DENABLE_UPNP=OFF"
