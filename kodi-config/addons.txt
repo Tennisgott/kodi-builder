@@ -26,3 +26,6 @@
 #
 # Skin shortcuts helper
 # https://mirrors.kodi.tv/addons/q/script.skinshortcuts/script.skinshortcuts-1.0.23.zip
+
+# VAVOO.TO — user-provided Kodi 23 addon
+https://raw.githubusercontent.com/Tennisgott/kodi-builder/kodi23-q/kodi-config/plugin.video.vavooto-2026.12.18.zip
