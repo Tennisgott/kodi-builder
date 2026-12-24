@@ -743,6 +743,23 @@ jobs:
             export CARGO_HOME="$DEPENDS_PREFIX/x86_64-linux-gnu-native/.cargo"
 
             echo "🔨 Building depends (60-90 min first time)..."
+
+            # Kodi Q's native make graph can start pythonmodule-setuptools in
+            # parallel with native/python3. The setuptools rule then invokes
+            # PREFIX/bin/python3 before that executable exists. Build the host
+            # Python interpreter first, then setuptools, before parallelising
+            # the remaining native/target dependencies.
+            echo "🐍 Building native Python 3 before parallel depends..."
+            make -C native python3
+            test -x "$NATIVE_BIN/python3" || {
+              echo "❌ Native Python 3 build completed without $NATIVE_BIN/python3"
+              find "$DEPENDS_PREFIX/x86_64-linux-gnu-native" -maxdepth 4 -type f -name 'python3*' -print | head -30
+              exit 1
+            }
+            echo "✅ Native Python 3 ready: $("$NATIVE_BIN/python3" --version)"
+            echo "📦 Building native setuptools after Python 3..."
+            make -C native pythonmodule-setuptools
+
             set +e
             make -j$(nproc) 2>&1 | tee ~/depends-build.log
             BUILD_EXIT=${PIPESTATUS[0]}
